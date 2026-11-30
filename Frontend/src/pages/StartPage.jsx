@@ -42,7 +42,7 @@ export default function StartPage() {
       form.append("file", file);
       const res = await post("/api/materials", form);
       if (res.status === 413) throw new Error("Plik jest za duży (maks. 5 MB).");
-      if (res.status === 422) throw new Error("Nie da się odczytać tego pliku. Wybierz .txt albo .md z tekstem.");
+      if (res.status === 422) throw new Error("Nie da się odczytać tego pliku. Wybierz .txt, .pdf .md z tekstem.");
       if (!res.ok) throw new Error("Nie udało się wgrać pliku, spróbuj jeszcze raz.");
       setMaterial(await res.json());
     } catch (e) { setError(e.message); }
@@ -133,8 +133,8 @@ function FileField({ onPick, ...rest }) {
   return createElement("input", {
     ...rest,
     type: "file",
-    accept: ".txt,.md",
-    "aria-label": "Plik z materiałem (.txt lub .md)",
+    accept: ".txt,.md,.pdf",
+    "aria-label": "Plik z materiałem (.txt, .md lub .pdf)",
     style: { maxWidth: "100%" },
     onChange: (e) => {
       onPick(e.target.files[0]);
