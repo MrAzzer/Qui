@@ -19,6 +19,7 @@ export default function JoinPage() {
   const [answered, setAnswered] = useState(false); // czy gracz już odpowiedział
   const [reveal, setReveal] = useState(null); // wynik po pytaniu
   const [gameOver, setGameOver] = useState(null); // wyniki końcowe
+  const [reconnecting, setReconnecting] = useState(false); // trwa ponowne łączenie
 
   const wsRef = useRef(null);
 
@@ -28,6 +29,7 @@ export default function JoinPage() {
     let token = localStorage.getItem(key); // bilet powrotu jeśli już graliśmy
     let ws;
     let closedByUs = false;
+    let finished = false;
     let retryTimer;
 
     function connect() {
@@ -42,6 +44,7 @@ export default function JoinPage() {
         if (msg.type === "joined") {
           setMe(msg.data);
           setError("");
+          setReconnecting(false);
           token = msg.data.reconnect_token;
           localStorage.setItem(key, token); // zapisujemy bilet na wypadek zerwania
         }
@@ -56,13 +59,15 @@ export default function JoinPage() {
         if (msg.type === "reveal") setReveal(msg.data);
         if (msg.type === "game_over") {
           setGameOver(msg.data);
+          finished = true;
           localStorage.removeItem(key); // gra skończona, bilet niepotrzebny
           token = null;
         }
       };
 
       ws.onclose = (event) => {
-        if (closedByUs) return;
+        if (closedByUs || finished) return;
+        setReconnecting(false);
         // 4400: zły nick albo gra już trwa, 4403: usunięty przez hosta, 4404: nie ma takiej gry
         if ([4400, 4403, 4404].includes(event.code)) {
           localStorage.removeItem(key);
@@ -78,6 +83,7 @@ export default function JoinPage() {
         }
         // Inny powód (zgasł ekran, słaby internet) próbujemy wrócić za 1,5 s
         if (token) {
+          setReconnecting(true);
           retryTimer = setTimeout(connect, 1500);
         } else {
           setJoining(false);
@@ -97,20 +103,26 @@ export default function JoinPage() {
   function handleSubmit(e) {
     e.preventDefault();
     setError("");
+    setReconnecting(false);
     setJoining(true);
   }
 
+  const banner = reconnecting && (
+    <div className="reconnect-banner" role="status">Łączenie ponownie…</div>
+  );
+
   if (!me) {
     return (
-      <main>
-        <h1>qui? – dołącz do gry</h1>
-        <form onSubmit={handleSubmit}>
-          <TextField placeholder="Kod gry" value={code} onChange={setCode} maxLength={6} />
-          <TextField placeholder="Twój nick" value={nick} onChange={setNick} maxLength={20} />
-          <button type="submit" disabled={joining}>Dołącz</button>
+      <div className="lobby" style={{ justifyContent: "center" }}>
+        {banner}
+        <h1 style={{ fontSize: 64, margin: 0 }}>qui?</h1>
+        <form className="lobby-card" onSubmit={handleSubmit}>
+          <TextField placeholder="Kod gry" inputMode="numeric" autoComplete="off" value={code} onChange={setCode} maxLength={6} />
+          <TextField placeholder="Twój nick" autoComplete="off" value={nick} onChange={setNick} maxLength={20} />
+          <button type="submit" className="start-btn" disabled={joining}>{joining ? "Łączę…" : "Dołącz"}</button>
+          {error && <p style={{ color: "#e21b3c", margin: 0 }}>{error}</p>}
         </form>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-      </main>
+      </div>
     );
   }
 
@@ -119,22 +131,24 @@ export default function JoinPage() {
     const myResult = gameOver.leaderboard.find((p) => p.id === me.player_id);
     const medals = ["🥇", "🥈", "🥉"];
     return (
-      <main>
-        <h1>Koniec gry!</h1>
+      <div className="lobby" style={{ justifyContent: "center" }}>
+        <h1 style={{ margin: 0 }}>Koniec gry! 🏆</h1>
         {myResult && (
-          <>
-            <p style={{ fontSize: 48, margin: 0 }}>{medals[myResult.rank - 1] ?? `#${myResult.rank}`}</p>
-            <h2>Zajmujesz {myResult.rank}. miejsce</h2>
-            <p>Twój wynik: {myResult.score} pkt</p>
-          </>
+          <div className="lobby-card">
+            <div style={{ fontSize: 64 }}>{medals[myResult.rank - 1] ?? `#${myResult.rank}`}</div>
+            <h2 style={{ margin: "8px 0" }}>Zajmujesz {myResult.rank}. miejsce</h2>
+            <div className="player-points">{myResult.score} pkt</div>
+          </div>
         )}
-        <h3>Podium</h3>
-        <ol>
-          {gameOver.podium.map((p) => (
-            <li key={p.id}>{p.nick}: {p.score} pkt</li>
-          ))}
-        </ol>
-      </main>
+        <div className="lobby-card">
+          <h2 style={{ marginTop: 0 }}>Podium</h2>
+          <ol className="rank-list">
+            {gameOver.podium.map((p, i) => (
+              <li key={p.id}><span>{medals[i]} {p.nick}</span><strong>{p.score} pkt</strong></li>
+            ))}
+          </ol>
+        </div>
+      </div>
     );
   }
 
@@ -151,44 +165,62 @@ export default function JoinPage() {
     if (reveal) {
       const isCorrect = reveal.your_answer === reveal.correct;
       return (
-        <main style={{ background: isCorrect ? "#26890c" : "#e21b3c", color: "white", padding: 24, borderRadius: 8 }}>
-          <h1>{reveal.your_answer === null ? "Brak odpowiedzi" : isCorrect ? "Dobrze! ✓" : "Źle ✗"}</h1>
-          <p>Poprawna odpowiedź: {question.choices[reveal.correct]}</p>
-          <p>+{reveal.your_points} pkt</p>
-        </main>
+        <div className="lobby" style={{ justifyContent: "center", background: isCorrect ? "#26890c" : "#e21b3c" }}>
+          {banner}
+          <h1 style={{ fontSize: 48, margin: 0 }}>
+            {reveal.your_answer === null ? "Brak odpowiedzi" : isCorrect ? "Dobrze! ✓" : "Źle ✗"}
+          </h1>
+          <div className="lobby-card player-points">+{reveal.your_points} pkt</div>
+        </div>
       );
     }
 
     return (
-      <main>
-        <h2>{question.text}</h2>
+      <div className="lobby" style={{ justifyContent: "center" }}>
+        {banner}
+        <strong>Pytanie {question.index + 1} / {question.total}</strong>
+        <div className="lobby-card" style={{ maxWidth: 900 }}>
+          <h2 style={{ margin: 0 }}>{question.text}</h2>
+        </div>
         {answered ? (
-          <p>Odpowiedź wysłana! Czekamy na resztę…</p>
+          <>
+            <h2 style={{ margin: 0 }}>Odpowiedź wysłana!</h2>
+            <div className="waiting"><span></span><span></span><span></span></div>
+          </>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="q-tiles">
             {question.choices.map((choice, i) => (
-              <button key={i} onClick={() => answer(i)}
-                style={{ background: COLORS[i], color: "white", padding: 24, fontSize: 20, border: "none", borderRadius: 8 }}>
+              <button key={i} className="tile player-tile" disabled={reconnecting}
+                onClick={() => answer(i)} style={{ background: COLORS[i] }}>
                 {choice}
               </button>
             ))}
           </div>
         )}
-      </main>
+      </div>
     );
   }
 
   return (
-    <main>
-      <h1>Cześć, {me.nick}!</h1>
-      <p>{me.state === "lobby" ? "Czekamy, aż host wystartuje grę…" : "Wróciłeś do gry! Poczekaj na następne pytanie…"}</p>
-      <h2>W lobby ({players.length})</h2>
-      <ul>
-        {players.map((p) => (
-          <li key={p.id}>{p.nick}</li>
+    <div className="lobby" style={{ justifyContent: "center" }}>
+      {banner}
+      <h1 style={{ margin: 0 }}>Cześć, {me.nick}!</h1>
+      <div className="lobby-card">
+        {me.state === "lobby" ? "Czekamy, aż host wystartuje grę…" : "Wróciłeś do gry! Poczekaj na następne pytanie…"}
+      </div>
+      <div className="waiting"><span></span><span></span><span></span></div>
+      <h2 style={{ margin: 0 }}>W lobby: {players.length}</h2>
+      <div className="lobby-chips">
+        {players.map((p, i) => (
+          <div className="chip" key={p.id}>
+            <span className="chip-avatar" style={{ background: COLORS[i % COLORS.length] }}>
+              {p.nick[0]?.toUpperCase()}
+            </span>
+            {p.nick}
+          </div>
         ))}
-      </ul>
-    </main>
+      </div>
+    </div>
   );
 }
 

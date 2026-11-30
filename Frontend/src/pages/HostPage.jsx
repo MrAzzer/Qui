@@ -112,6 +112,7 @@ export default function HostPage() {
   // ekran końcowy: podium i pełny ranking
   if (gameOver) {
     const medals = ["🥇", "🥈", "🥉"];
+    const weakest = (gameOver.weakest_questions ?? []).filter((q) => q.correct_ratio < 1);
     return (
       <div className="lobby">
         <h1 style={{ margin: 0 }}>Koniec gry! 🏆</h1>
@@ -132,6 +133,20 @@ export default function HostPage() {
             ))}
           </ol>
         </div>
+        {weakest.length > 0 && (
+          <div className="lobby-card" style={{ maxWidth: 700, textAlign: "left" }}>
+            <h2 style={{ marginTop: 0 }}>Do powtórki</h2>
+            {weakest.map((q) => (
+              <div key={q.question_id} className="weak-q">
+                <strong>{q.text}</strong>
+                <div>Poprawna odpowiedź: {q.correct_answer}</div>
+                {q.hint && <div className="weak-hint">💡 {q.hint}</div>}
+                <div className="weak-bar"><span style={{ width: `${Math.round(q.correct_ratio * 100)}%` }} /></div>
+                <small>{Math.round(q.correct_ratio * 100)}% dobrych odpowiedzi</small>
+              </div>
+            ))}
+          </div>
+        )}
         <button className="start-btn" onClick={() => { sessionStorage.removeItem("qui-host"); window.location.reload(); }}>
           Nowa gra
         </button>
