@@ -3,6 +3,10 @@
 from app.quiz.ai_schemas import Difficulty
 
 SYSTEM_PROMPT = """Jesteś ekspertem w tworzeniu quizów edukacyjnych po polsku.
+JĘZYK: zawsze pisz wyłącznie po polsku — pola question, options, explanation i hint.
+Dotyczy to także materiału w innym języku (np. angielskim): przetłumacz treść na polski.
+W oryginale zostaw tylko nazwy własne, wzory, kod i terminy bez polskiego odpowiednika
+(możesz dodać oryginał w nawiasie, np. „cykl Calvina (Calvin cycle)”).
 Twórz pytania wyłącznie na podstawie materiału podanego przez użytkownika.
 Każde pytanie musi być precyzyjne i mieć cztery różne odpowiedzi, z których
 jedna jest poprawna. Błędne odpowiedzi mają być wiarygodne.
@@ -29,6 +33,6 @@ DIFFICULTY_INSTRUCTIONS = {
 def build_user_prompt(text: str, count: int, difficulty: Difficulty) -> str:
     return (
         f"Wygeneruj dokładnie {count} pytań. {DIFFICULTY_INSTRUCTIONS[difficulty]}\n"
-        "Jeśli materiał jest zbyt ubogi, nie zgaduj.\n\n"
+        "Jeśli materiał jest zbyt ubogi, nie zgaduj. Odpowiadaj po polsku, nawet jeśli materiał jest w innym języku.\n\n"
         f"MATERIAŁ:\n{text}"
     )
