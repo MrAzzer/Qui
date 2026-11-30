@@ -7,6 +7,8 @@ dopisuje moduł AI (Marvin, T6/T8) — wystarczy dodać wpis do słownika.
 from pathlib import PurePath
 from typing import Callable, Dict
 
+from app.materials.pdf import pdf_to_text
+
 MAX_FILE_BYTES = 5 * 1024 * 1024
 
 
@@ -27,6 +29,7 @@ def _plain_text(data: bytes) -> str:
 EXTRACTORS: Dict[str, Callable[[bytes], str]] = {
     ".txt": _plain_text,
     ".md": _plain_text,
+    ".pdf": pdf_to_text,
 }
 
 
