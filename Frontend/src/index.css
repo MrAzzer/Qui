@@ -162,6 +162,29 @@ li { padding: 4px 0; }
   .q-card h1 { font-size: 48px; }
 }
 
+<<<<<<< HEAD
+/* edytor pytań w podglądzie quizu */
+.q-item { margin-bottom: 16px; }
+.q-item-actions button { font-size: 0.95rem; min-height: 40px; padding: 8px 14px; margin: 6px 6px 0 0; }
+.q-item-actions .danger { background: #c0152f; }
+.q-editor { max-width: none; margin: 8px 0; text-align: left; gap: 10px; }
+.q-editor fieldset { border: 1px solid #ddd; border-radius: 10px; padding: 8px 12px; }
+.q-editor-field { display: grid; gap: 4px; font-weight: 600; }
+.q-editor input[type="text"], .q-editor textarea {
+  font: inherit; font-size: 1rem; font-weight: 400; text-align: left;
+  width: 100%; padding: 10px; border: 2px solid #ccc; border-radius: 10px;
+}
+.q-editor-choice { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.q-editor-choice input[type="radio"] { width: 22px; height: 22px; flex: none; }
+.q-editor-choice .q-editor-field { flex: 1; }
+.q-editor-error { color: #c0152f; margin: 0; }
+.q-editor-actions button { margin: 0 8px 0 0; }
+button.secondary { background: #e6e2f5; color: #1a1a2e; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+=======
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -181,3 +204,4 @@ a:focus-visible {
 .auto-next { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.2rem; font-weight: 600; }
 .auto-next button { margin: 0; padding: 8px 16px; min-height: 40px; }
 button.secondary { background: #e6e2f5; color: #1a1a2e; }
+>>>>>>> origin/main
