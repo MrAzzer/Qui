@@ -142,3 +142,22 @@ li { padding: 4px 0; }
 .lobby-card .start-btn {margin: 0; }
 .player-tile { margin: 0; justify-content: center; text-align: center; overflow-wrap: anywhere; }
 .player-points { font-size: 40px; font-weight: 800; }
+
+/* widok z projektora */
+.fs-btn {
+  position: fixed; top: 12px; right: 12px; z-index: 5;
+  margin: 0; min-height: 0; padding: 8px 14px;
+  background: rgba(255,255,255,.2); font-size: 22px;
+}
+@media (min-width: 1200px) and (min-height: 700px) {
+  .lobby-code { font-size: 72px; }
+  .q-top { max-width: 1400px; font-size: 28px; }
+  .timer { width: 96px; height: 96px; font-size: 44px; }
+  .q-tiles { max-width: 1400px; gap: 20px; }
+  .tile { font-size: 34px; min-height: 160px; }
+}
+.q-card { max-width: 900px; }
+@media (min-width: 1200px) and (min-height: 700px) {
+  .q-card { max-width: 1400px; font-size: 28px; }
+  .q-card h1 { font-size: 48px; }
+}

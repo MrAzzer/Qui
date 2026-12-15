@@ -97,6 +97,15 @@ export default function HostPage() {
     }
   }
 
+  // pełny ekran na projektorze włącza albo wyłącza
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+  const fsButton = (
+    <button className="fs-btn" onClick={toggleFullscreen} aria-label="Pełny ekran" title="Pełny ekran">⛶</button>
+  );
+
   // ekran startowy
   if (!party) {
     return (
@@ -115,6 +124,7 @@ export default function HostPage() {
     const weakest = (gameOver.weakest_questions ?? []).filter((q) => q.correct_ratio < 1);
     return (
       <div className="lobby">
+        {fsButton}
         <h1 style={{ margin: 0 }}>Koniec gry! 🏆</h1>
         <div className="podium">
           {gameOver.podium.map((p, i) => (
@@ -158,13 +168,14 @@ export default function HostPage() {
   if (question) {
     return (
       <div className="lobby">
+        {fsButton}
         <div className="q-top">
           <span>Pytanie {question.index + 1} / {question.total}</span>
           {!reveal && timeLeft !== null && <span className="timer">{timeLeft}</span>}
           <span>{!reveal && answerCount ? `Odpowiedzi: ${answerCount.answered}/${answerCount.total}` : ""}</span>
         </div>
 
-        <div className="lobby-card" style={{ maxWidth: 900 }}>
+        <div className="lobby-card q-card">
           <h1 style={{ margin: 0 }}>{question.text}</h1>
         </div>
 
@@ -181,7 +192,7 @@ export default function HostPage() {
         </div>
 
         {reveal && reveal.explanation && (
-          <div className="lobby-card" style={{ maxWidth: 900 }}>{reveal.explanation}</div>
+          <div className="lobby-card q-card">{reveal.explanation}</div>
         )}
 
         {reveal && (
@@ -207,10 +218,11 @@ export default function HostPage() {
 
   return (
     <div className="lobby">
+      {fsButton}
       <div className="lobby-card">
         <p style={{ margin: 0, fontWeight: 600 }}>Kod gry</p>
         <div className="lobby-code">{party.code}</div>
-        <QRCodeSVG value={joinUrl} size={200} />
+        <QRCodeSVG value={joinUrl} size={280} />
         <p className="lobby-url">Zeskanuj albo wejdź na: {joinUrl}</p>
       </div>
 
