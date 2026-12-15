@@ -3,6 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { API_URL, WS_URL } from "../config.js";
 
 const COLORS = ["#e21b3c", "#1368ce", "#d89e00", "#26890c"];
+const AUTO_NEXT_MS = 5000; // po 5s od odsłonięcia gra sama idzie dalej
 
 export default function HostPage() {
   //po odświeżeniu strony bierzemy zapisaną grę jeśli jest
@@ -20,6 +21,9 @@ export default function HostPage() {
   const [timeLimit, setTimeLimit] = useState(20); // czas na pytanie wybrany przez hosta
   const [timeLeft, setTimeLeft] = useState(null); // ile sekund zostało
   const [gameOver, setGameOver] = useState(null); // wyniki końcowe
+  const [autoNext, setAutoNext] = useState(() => localStorage.getItem("qui-auto-next") !== "off");
+  const [autoUntil, setAutoUntil] = useState(null); // kiedy wysłać next_question (ms), null = nie wysyłamy
+  const [now, setNow] = useState(() => Date.now());
 
   //gdy jest gra to polaczenie z serwerem na zywo
   useEffect(() => {
@@ -36,9 +40,14 @@ export default function HostPage() {
         setQuestion(msg.data);
         setAnswerCount(null);
         setReveal(null);
+        setAutoUntil(null);
       }
-      if (msg.type === "reveal") setReveal(msg.data);
-      if (msg.type === "game_over") setGameOver(msg.data);
+      if (msg.type === "reveal") {
+        setReveal(msg.data);
+        setNow(Date.now());
+        setAutoUntil(Date.now() + AUTO_NEXT_MS);
+      }
+      if (msg.type === "game_over") { setGameOver(msg.data); setAutoUntil(null); }
       if (msg.type === "answer_count") setAnswerCount(msg.data);
     };
 
@@ -73,6 +82,27 @@ export default function HostPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [question, reveal]);
+
+    useEffect(() => {
+      if (!autoUntil || !autoNext) return;
+      const tick = setInterval(() => setNow(Date.now()), 250);
+      const go = setTimeout(() => {
+        setAutoUntil(null); // tylko raz żeby nie przeskoczyć pytania
+        wsRef.current?.send(JSON.stringify({ type: "next_question", data: {} }));
+      }, Math.max(0, autoUntil - Date.now()));
+      return () => { clearInterval(tick); clearTimeout(go); };
+    }, [autoUntil, autoNext]);
+  
+    function sendNext() {
+      setAutoUntil(null); // ręczne kliknięcie anuluje auto-przejście
+      wsRef.current?.send(JSON.stringify({ type: "next_question", data: {} }));
+    }
+  
+    function toggleAutoNext() {
+      const value = !autoNext;
+      setAutoNext(value);
+      localStorage.setItem("qui-auto-next", value ? "on" : "off");
+    }
 
   async function createParty() {
     setError("");
@@ -171,8 +201,8 @@ export default function HostPage() {
         {fsButton}
         <div className="q-top">
           <span>Pytanie {question.index + 1} / {question.total}</span>
-          {!reveal && timeLeft !== null && <span className="timer">{timeLeft}</span>}
-          <span>{!reveal && answerCount ? `Odpowiedzi: ${answerCount.answered}/${answerCount.total}` : ""}</span>
+          {!reveal && timeLeft !== null && <span className="timer" role="timer" aria-label={`Pozostało ${timeLeft} sekund`}>{timeLeft}</span>}
+          <span aria-live="polite">{!reveal && answerCount ? `Odpowiedzi: ${answerCount.answered}/${answerCount.total}` : ""}</span>
         </div>
 
         <div className="lobby-card q-card">
@@ -206,7 +236,14 @@ export default function HostPage() {
           </div>
         )}
 
-        <button className="start-btn" onClick={() => wsRef.current?.send(JSON.stringify({ type: "next_question", data: {} }))}>
+        {reveal && autoNext && autoUntil && (
+          <p className="auto-next" aria-live="polite">
+            {reveal.is_last ? "Wyniki końcowe" : "Następne pytanie"} za {Math.max(0, Math.ceil((autoUntil - now) / 1000))} s
+            <button className="secondary" onClick={() => setAutoUntil(null)}>Poczekaj</button>
+          </p>
+        )}
+
+        <button className="start-btn" onClick={sendNext}>
           {reveal ? (reveal.is_last ? "Wyniki końcowe" : "Następne pytanie") : "Pokaż odpowiedź"}
         </button>
       </div>
@@ -251,6 +288,13 @@ export default function HostPage() {
             {s} s
           </button>
         ))}
+      </div>
+
+      <div className="time-pick">
+        <span>Po odpowiedzi: </span>
+        <button className={autoNext ? "active" : ""} aria-pressed={autoNext} onClick={toggleAutoNext}>
+          {autoNext ? "Automatycznie dalej 5s" : "Czekam na kliknięcie"}
+        </button>
       </div>
 
       <button className="start-btn" disabled={players.length === 0}

@@ -161,3 +161,23 @@ li { padding: 4px 0; }
   .q-card { max-width: 1400px; font-size: 28px; }
   .q-card h1 { font-size: 48px; }
 }
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.auto-next { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.2rem; font-weight: 600; }
+.auto-next button { margin: 0; padding: 8px 16px; min-height: 40px; }
+button.secondary { background: #e6e2f5; color: #1a1a2e; }
