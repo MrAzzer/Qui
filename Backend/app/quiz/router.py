@@ -1,7 +1,8 @@
 from typing import List, Optional
+
 from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session, col, select
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlmodel import Session, col, select
 
 from app.auth.deps import get_current_user
 from app.db import get_session
