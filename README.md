@@ -118,6 +118,65 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 5. Reconnect, edycja pytań przez hosta, kolejne formaty plików.
 
 
+# Wyniki testów (15.12.2026)
+
+## Testy backendu
+
+**103 z 103 testów przechodzi** (3,7 s, commit `b497f20`), lint `ruff` bez błędów.
+Testy działają na tymczasowej bazie SQLite, bez prawdziwego AI i bucketu.
+
+| Plik | Testy | Co sprawdza |
+|---|---|---|
+| `test_quiz_ai.py` | 31 | walidacja odpowiedzi AI, ponawianie, generowanie quizu |
+| `test_materials.py` | 14 | upload plików, dostęp tylko dla właściciela |
+| `test_ws_validation.py` | 13 | błędne wiadomości, limity, nicki |
+| `test_auth.py` | 11 | rejestracja, logowanie, tokeny |
+| `test_pdf.py` | 11 | tekst z PDF i jego czyszczenie |
+| `test_party_api.py` | 6 | podgląd party, limit graczy |
+| `test_cleanup.py` | 5 | usuwanie starych party |
+| `test_game_history.py` | 4 | zapis wyników, historia, powtórki |
+| `test_reconnect.py` | 4 | powrót gracza i hosta po rozłączeniu |
+| `test_health.py` | 3 | `/health` i `/health/full` |
+| `test_question_stats.py` | 1 | statystyki pytań |
+
+Bez testów automatycznych: edycja i usuwanie pytań (`PATCH` / `DELETE`), sprawdzone tylko jednorazowo przy tym pomiarze.
+
+Uruchomienie: `cd Backend && pytest -q`
+
+## Czas odpowiedzi REST
+
+Mediana i p95 (95% zapytań było szybszych) w milisekundach. „Lokalnie” to sam backend z SQLite na MacBooku.
+„Render” to darmowy serwer z bazą Neon, mierzony z laptopa razem z siecią, po wybudzeniu serwera.
+
+| Zapytanie | Lokalnie: mediana | Lokalnie: p95 | Render: mediana | Render: p95 |
+|---|---:|---:|---:|---:|
+| `GET /health` | 0,4 | 0,5 | 214 | 261 |
+| `POST /api/parties` | 0,8 | 1,2 | 204 | 223 |
+| `GET /api/parties/{code}` | 0,4 | 0,6 | 204 | 221 |
+| `GET /api/auth/me` | 1,1 | 1,7 | 391 | 774 |
+| `GET /api/users/me/quizzes` | 1,4 | 2,2 | 442 | 602 |
+| `POST /api/auth/login` | 35 | 57 | 1823 | 1899 |
+| `POST /api/materials` (PDF, 19 stron) | 63 | 100 | 2577 | 3520 |
+| `DELETE /api/materials/{id}` | 2,3 | 3,4 | 698 | 846 |
+| `PATCH /api/quizzes/{id}/questions/{qid}` | 2,8 | 4,1 | – | – |
+| `DELETE /api/quizzes/{id}/questions/{qid}` | 3,3 | 4,0 | – | – |
+| `POST /api/quizzes/generate` (5 pytań, Groq) | – | – | 4548 | max 5101 |
+
+Liczba prób: lokalnie 10–50, na Renderze 10–20, generowanie quizu tylko 3. Lokalny upload nie wysyła pliku do bucketu.
+Na Renderze działał commit `5558306`, jeszcze bez edycji pytań.
+
+## Gra na żywo: 50 graczy przez WebSocket
+
+Cała gra z 3 pytaniami (`Backend/scripts/load_test.py`), p95 w milisekundach. Na Renderze dwa przebiegi.
+
+| | Lokalnie | Render |
+|---|---:|---:|
+| dołączenie gracza | 16 | 1550–1727 |
+| pytanie dociera do gracza | 5 | 252–254 |
+| wynik po ostatniej odpowiedzi | 8 | 265–314 |
+
+Wszyscy gracze dołączyli i skończyli grę w obu przebiegach na Renderze.
+
 # Deploy (darmowy)
 
 Frontend → **Vercel**, backend → **Render**. Backend nie może stać na Vercelu: funkcje serverless nie utrzymują
